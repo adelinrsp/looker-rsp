@@ -22,7 +22,8 @@ const ResultsAnalysis: React.FC<ResultsAnalysisProps> = ({ leads, startDate, end
     prospects: false,
     rdvs: false,
     ventes: false,
-    tendance: false
+    tendance: false,
+    cpl: false
   });
 
   const [selectedSources, setSelectedSources] = useState<string[]>([]);
@@ -308,13 +309,38 @@ const ResultsAnalysis: React.FC<ResultsAnalysisProps> = ({ leads, startDate, end
       });
     }
 
-    // Marqueur d'événement sur l'axe Y (null si aucun événement ce jour)
-    data.forEach((d: any) => {
-      d.eventMark = d.events.length > 0 ? Math.max(d.prospects, 0.3) : null;
-    });
+    // CPL journalier (spend uniformément réparti sur la période, lissé 7j)
+    const totalSpend = stats.current.spend;
+    if (totalSpend > 0 && n > 0) {
+      const dailySpend = totalSpend / n;
+      data.forEach((d: any, i: number) => {
+        const from = Math.max(0, i - 3);
+        const to = Math.min(n - 1, i + 3);
+        const win = data.slice(from, to + 1);
+        const winProspects = win.reduce((acc: number, w: any) => acc + w.prospects, 0);
+        d.cpl = winProspects > 0 ? parseFloat((dailySpend * win.length / winProspects).toFixed(2)) : null;
+      });
+    }
+
+    // eventMark recalculé dans chartDataWithEvents selon les séries visibles
+    data.forEach((d: any) => { d.eventMark = null; });
 
     return data;
-  }, [stats.current.filteredLeads, startDate, endDate, socialPosts, companyExpenses, editorialEvents]);
+  }, [stats.current.filteredLeads, startDate, endDate, socialPosts, companyExpenses, editorialEvents, stats.current.spend]);
+
+  const chartDataWithEvents = useMemo(() => {
+    return chartData.map((d: any) => {
+      if (!d.events?.length) return { ...d, eventMark: null };
+      const candidates = [
+        !hiddenSeries.prospects ? d.prospects : null,
+        !hiddenSeries.rdvs ? d.rdvs : null,
+        !hiddenSeries.ventes ? d.ventes : null,
+        !hiddenSeries.tendance ? d.tendance : null,
+      ].filter((v): v is number => v !== null && v !== undefined && v > 0);
+      const yVal = candidates.length > 0 ? Math.max(...candidates) + 0.5 : 0.3;
+      return { ...d, eventMark: yVal };
+    });
+  }, [chartData, hiddenSeries]);
 
   // ─── Dot jaune pulsant pour les événements ─────────────────────────────────
   const EventDot = (props: any) => {
@@ -341,9 +367,9 @@ const ResultsAnalysis: React.FC<ResultsAnalysisProps> = ({ leads, startDate, end
           {series.map((p: any) => (
             <div key={p.dataKey} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 24 }}>
               <span style={{ fontSize: 10, fontWeight: 800, color: p.color, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-                {p.dataKey === 'prospects' ? 'Prospects' : p.dataKey === 'rdvs' ? 'Qualifiés' : p.dataKey === 'ventes' ? 'Ventes' : 'Tendance'}
+                {p.dataKey === 'prospects' ? 'Prospects' : p.dataKey === 'rdvs' ? 'Qualifiés' : p.dataKey === 'ventes' ? 'Ventes' : p.dataKey === 'cpl' ? 'CPL' : 'Tendance'}
               </span>
-              <span style={{ fontSize: 13, fontWeight: 900, color: '#0f172a' }}>{p.value}</span>
+              <span style={{ fontSize: 13, fontWeight: 900, color: '#0f172a' }}>{p.dataKey === 'cpl' ? `${p.value}€` : p.value}</span>
             </div>
           ))}
         </div>
@@ -558,7 +584,7 @@ const ResultsAnalysis: React.FC<ResultsAnalysisProps> = ({ leads, startDate, end
 
         <div className="h-[420px] w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={chartData} margin={{ top: 10, right: 30, left: 0, bottom: 40 }}>
+            <AreaChart data={chartDataWithEvents} margin={{ top: 10, right: 30, left: 0, bottom: 40 }}>
               <defs>
                 <linearGradient id="colorProspects" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#3b82f6" stopOpacity={0.1}/><stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/></linearGradient>
                 <linearGradient id="colorRDVs" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor="#f59e0b" stopOpacity={0.05}/><stop offset="95%" stopColor="#f59e0b" stopOpacity={0}/></linearGradient>
@@ -566,7 +592,8 @@ const ResultsAnalysis: React.FC<ResultsAnalysisProps> = ({ leads, startDate, end
               </defs>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
               <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 10, fontWeight: '700'}} dy={10} />
-              <YAxis axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 10, fontWeight: '600'}} />
+              <YAxis yAxisId="left" axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 10, fontWeight: '600'}} />
+              <YAxis yAxisId="right" orientation="right" axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 9, fontWeight: '600'}} tickFormatter={(v: number) => `${v}€`} width={42} />
               <Tooltip content={<CustomChartTooltip />} />
               <Legend 
                 verticalAlign="bottom" 
@@ -576,14 +603,15 @@ const ResultsAnalysis: React.FC<ResultsAnalysisProps> = ({ leads, startDate, end
                 onClick={(o: any) => setHiddenSeries(p => ({...p, [o.dataKey]: !p[o.dataKey]}))} 
                 formatter={(v, e: any) => (
                   <span className={`text-[9px] font-black uppercase tracking-widest ${hiddenSeries[e.dataKey] ? 'opacity-30' : 'opacity-100'}`}>
-                    {v === 'prospects' ? 'Prospects' : v === 'rdvs' ? 'Qualifiés' : v === 'ventes' ? 'Ventes' : 'Tendance Prospects'}
+                    {v === 'prospects' ? 'Prospects' : v === 'rdvs' ? 'Qualifiés' : v === 'ventes' ? 'Ventes' : v === 'cpl' ? 'CPL (€)' : 'Tendance Prospects'}
                   </span>
                 )}
               />
-              <Area type="monotone" dataKey="prospects" stroke="#3b82f6" strokeWidth={3} fillOpacity={1} fill="url(#colorProspects)" hide={hiddenSeries.prospects} />
-              <Area type="monotone" dataKey="rdvs" stroke="#f59e0b" strokeWidth={3} fillOpacity={1} fill="url(#colorRDVs)" hide={hiddenSeries.rdvs} />
-              <Area type="monotone" dataKey="ventes" stroke="#10b981" strokeWidth={3} fillOpacity={1} fill="url(#colorVentes)" hide={hiddenSeries.ventes} />
+              <Area yAxisId="left" type="monotone" dataKey="prospects" stroke="#3b82f6" strokeWidth={3} fillOpacity={1} fill="url(#colorProspects)" hide={hiddenSeries.prospects} />
+              <Area yAxisId="left" type="monotone" dataKey="rdvs" stroke="#f59e0b" strokeWidth={3} fillOpacity={1} fill="url(#colorRDVs)" hide={hiddenSeries.rdvs} />
+              <Area yAxisId="left" type="monotone" dataKey="ventes" stroke="#10b981" strokeWidth={3} fillOpacity={1} fill="url(#colorVentes)" hide={hiddenSeries.ventes} />
               <Line
+                yAxisId="left"
                 type="linear"
                 dataKey="tendance"
                 stroke="#ef4444"
@@ -593,8 +621,22 @@ const ResultsAnalysis: React.FC<ResultsAnalysisProps> = ({ leads, startDate, end
                 activeDot={{ r: 5, fill: '#ef4444', stroke: '#fff', strokeWidth: 2 }}
                 hide={hiddenSeries.tendance}
               />
+              {/* ── Courbe CPL (€/lead, axe droit) ── */}
+              <Line
+                yAxisId="right"
+                type="monotone"
+                dataKey="cpl"
+                stroke="#8b5cf6"
+                strokeWidth={2}
+                strokeDasharray="6 3"
+                dot={false}
+                activeDot={{ r: 4, fill: '#8b5cf6', stroke: '#fff', strokeWidth: 2 }}
+                connectNulls={false}
+                hide={hiddenSeries.cpl}
+              />
               {/* ── Points d'événements (posts & dépenses) ── */}
               <Line
+                yAxisId="left"
                 type="monotone"
                 dataKey="eventMark"
                 stroke="transparent"
