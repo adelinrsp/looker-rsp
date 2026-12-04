@@ -6,22 +6,31 @@ const PLANNING_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyokYHBUlT1
 /**
  * Fonction générique pour effectuer un fetch sur Google Apps Script.
  */
-async function fetchFromScript(url: string, params: Record<string, string>) {
+async function fetchFromScript(url: string, params: Record<string, string>, timeoutMs = 25000) {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => {
+    controller.abort();
+    console.warn(`[GAS DEBUG] Timeout (${timeoutMs}ms) pour ${params.type} — abandon`);
+  }, timeoutMs);
+
   try {
     const queryParams = new URLSearchParams(params);
     const finalUrl = `${url}${url.includes('?') ? '&' : '?'}${queryParams.toString()}`;
-    
+
     console.log(`[GAS DEBUG] Tentative de lecture (${params.type}) :`, finalUrl);
 
     const response = await fetch(finalUrl, {
       method: 'GET',
+      signal: controller.signal,
     });
+
+    clearTimeout(timeoutId);
 
     if (!response.ok) {
       console.error(`[GAS DEBUG] Erreur HTTP ${response.status} pour ${params.type}`);
       return [];
     }
-    
+
     const data = await response.json();
     console.log(`[GAS DEBUG] Données brutes reçues pour ${params.type} :`, data);
 
@@ -45,8 +54,13 @@ async function fetchFromScript(url: string, params: Record<string, string>) {
     
     console.warn(`[GAS DEBUG] Aucun tableau de données trouvé dans la réponse pour ${params.type}`);
     return [];
-  } catch (err) {
-    console.error(`[GAS DEBUG] Erreur de communication pour ${params.type} :`, err);
+  } catch (err: any) {
+    clearTimeout(timeoutId);
+    if (err?.name === 'AbortError') {
+      console.warn(`[GAS DEBUG] Requête annulée (timeout) pour ${params.type}`);
+    } else {
+      console.error(`[GAS DEBUG] Erreur de communication pour ${params.type} :`, err);
+    }
     return [];
   }
 }
