@@ -15,6 +15,7 @@ import FacebookPosts from './components/FacebookPosts';
 import AppointmentCalendar from './components/AppointmentCalendar';
 import QuestionnaireView from './components/QuestionnaireView';
 import SalesPerformanceAnalysis from './components/SalesPerformanceAnalysis';
+import TechPerformanceAnalysis from './components/TechPerformanceAnalysis';
 import TeleproPerformance from './components/TeleproPerformance';
 import MonthlyAnalysis from './components/MonthlyAnalysis';
 import { Lead, CompanyExpense, EditorialEvent } from './types';
@@ -179,6 +180,7 @@ const App: React.FC = () => {
                 {activeTab === 'results' ? 'Performance Globale' :
                  activeTab === 'telepro_perf' ? 'Performance Téléprospection' :
                  activeTab === 'sales_perf' ? 'Analyse Commerciale' :
+                 activeTab === 'tech_perf' ? 'Service Technique' :
                  activeTab === 'monthly' ? 'Analyse Mensuelle' :
                  activeTab === 'questionnaires' ? 'Questionnaires Clients' :
                  activeTab === 'appointments' ? 'Agenda Commercial' :
@@ -312,6 +314,13 @@ const App: React.FC = () => {
               )}
               {activeTab === 'sales_perf' && (
                 <SalesPerformanceAnalysis
+                  leads={leads}
+                  startDate={startDate}
+                  endDate={endDate}
+                />
+              )}
+              {activeTab === 'tech_perf' && (
+                <TechPerformanceAnalysis
                   leads={leads}
                   startDate={startDate}
                   endDate={endDate}

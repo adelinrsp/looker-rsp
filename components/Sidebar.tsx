@@ -30,6 +30,7 @@ const Sidebar: React.FC<SidebarProps> = ({ activeTab, setActiveTab, onLogout }) 
     {
       items: [
         { id: 'sales_perf',   icon: 'fa-user-tie',          label: 'Force de Vente' },
+        { id: 'tech_perf',    icon: 'fa-wrench',             label: 'Service Technique' },
       ]
     },
     {
