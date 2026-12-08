@@ -7,7 +7,7 @@ interface AppointmentCalendarProps {
   onSelectLead: (lead: Lead) => void;
 }
 
-const ALLOWED_SALESPERSONS = ['PIERRE', 'MORGAN', 'LAURENT', 'JEAN CHRISTOPHE', 'VINCENT'];
+const ALLOWED_SALESPERSONS = ['PIERRE', 'MORGAN', 'LAURENT', 'JEAN CHRISTOPHE', 'VINCENT', 'ARTHUR'];
 
 const SALESPERSON_COLORS: Record<string, { bg: string; text: string; border: string; dot: string }> = {
   'PIERRE': { bg: 'bg-blue-50/50', text: 'text-blue-700', border: 'border-blue-100', dot: 'bg-blue-500' },
@@ -15,6 +15,7 @@ const SALESPERSON_COLORS: Record<string, { bg: string; text: string; border: str
   'LAURENT': { bg: 'bg-emerald-50/50', text: 'text-emerald-700', border: 'border-emerald-100', dot: 'bg-emerald-500' },
   'JEAN CHRISTOPHE': { bg: 'bg-violet-50/50', text: 'text-violet-700', border: 'border-violet-100', dot: 'bg-violet-500' },
   'VINCENT': { bg: 'bg-rose-50/50', text: 'text-rose-700', border: 'border-rose-100', dot: 'bg-rose-500' },
+  'ARTHUR': { bg: 'bg-cyan-50/50', text: 'text-cyan-700', border: 'border-cyan-100', dot: 'bg-cyan-500' },
   'default': { bg: 'bg-slate-50/50', text: 'text-slate-700', border: 'border-slate-200', dot: 'bg-slate-400' }
 };
 

@@ -34,8 +34,26 @@ const SALESPERSONS = [
     id: 'VINCENT',
     name: 'Vincent',
     photo: 'https://www.rhonesolairepro.com/wp-content/uploads/2026/06/20260619_144256-scaled.jpg'
+  },
+  {
+    id: 'ARTHUR',
+    name: 'Arthur',
+    photo: '' // pas encore de photo : initiale affichée à la place
   }
 ];
+
+/** Photo du commercial, ou son initiale sur fond dégradé s'il n'en a pas. */
+const Avatar: React.FC<{ photo: string; name: string; className: string }> = ({ photo, name, className }) =>
+  photo ? (
+    <img src={photo} className={`${className} object-cover`} alt={name} />
+  ) : (
+    <div
+      className={`${className} flex items-center justify-center bg-gradient-to-br from-sky-400 to-indigo-600 text-white font-black`}
+      aria-label={name}
+    >
+      <span className="leading-none">{name.charAt(0).toUpperCase()}</span>
+    </div>
+  );
 
 const SalesPerformanceAnalysis: React.FC<SalesPerformanceAnalysisProps> = ({ leads, startDate, endDate }) => {
   const [viewMode, setViewMode] = useState<'team' | 'individual'>('team');
@@ -186,7 +204,7 @@ const SalesPerformanceAnalysis: React.FC<SalesPerformanceAnalysisProps> = ({ lea
                     : 'bg-white border-slate-100 text-slate-400 hover:border-slate-300'
                 }`}
               >
-                <img src={sp.photo} className="w-6 h-6 rounded-full object-cover border border-white/20" alt={sp.name} />
+                <Avatar photo={sp.photo} name={sp.name} className="w-6 h-6 rounded-full border border-white/20 text-[10px]" />
                 <span className="text-[10px] font-black uppercase tracking-widest">{sp.name}</span>
               </button>
             ))}
@@ -205,7 +223,7 @@ const SalesPerformanceAnalysis: React.FC<SalesPerformanceAnalysisProps> = ({ lea
                 
                 <div className="flex items-center space-x-6 mb-8">
                   <div className="relative">
-                    <img src={sp.photo} className="w-20 h-20 rounded-[24px] object-cover shadow-2xl" alt={sp.name} />
+                    <Avatar photo={sp.photo} name={sp.name} className="w-20 h-20 rounded-[24px] shadow-2xl text-3xl" />
                     <div className={`absolute -bottom-2 -right-2 w-8 h-8 rounded-full flex items-center justify-center text-xs font-black border-4 border-white ${idx === 0 ? 'bg-amber-500 text-white' : 'bg-slate-100 text-slate-400'}`}>
                       {idx + 1}
                     </div>
@@ -258,7 +276,7 @@ const SalesPerformanceAnalysis: React.FC<SalesPerformanceAnalysisProps> = ({ lea
               <div className="bg-white p-10 rounded-[48px] border border-slate-100 shadow-xl relative overflow-hidden text-center">
                 <div className="absolute top-0 left-0 w-full h-32 bg-slate-900"></div>
                 <div className="relative pt-8">
-                  <img src={individualStats.photo} className="w-48 h-48 rounded-[48px] object-cover mx-auto border-[10px] border-white shadow-2xl mb-6" alt={individualStats.name} />
+                  <Avatar photo={individualStats.photo} name={individualStats.name} className="w-48 h-48 rounded-[48px] mx-auto border-[10px] border-white shadow-2xl mb-6 text-7xl" />
                   <h3 className="text-3xl font-black text-slate-900 mb-2">{individualStats.name}</h3>
                   <div className="inline-flex items-center px-4 py-2 bg-amber-50 text-amber-600 rounded-full text-[10px] font-black uppercase tracking-widest">
                     Sales Specialist RSP
